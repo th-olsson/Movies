@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Movies.Core.DomainContracts;
+using Movies.Contracts;
 using Movies.Core.DTOs;
-using Movies.Core.Entities;
 
 namespace Movies.Presentation.Controllers
 {
@@ -9,10 +8,10 @@ namespace Movies.Presentation.Controllers
     [ApiController]
     public class MoviesController : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork;
-        public MoviesController(IUnitOfWork unitOfWork)
+        private readonly IServiceManager _serviceManager;
+        public MoviesController(IServiceManager serviceManager)
         {
-            _unitOfWork = unitOfWork;
+            _serviceManager = serviceManager;
         }
 
         // GET: api/Movies
@@ -22,90 +21,40 @@ namespace Movies.Presentation.Controllers
             [FromQuery] int? year,
             [FromQuery] string? actor)
         {
-            var movies = await _unitOfWork.Movies.GetAllAsync(genre, year, actor);
+            var movies = await _serviceManager.MovieService.GetMoviesAsync(genre, year, actor);
 
-            var movieDtos = movies.Select(m => new MovieDto
-            {
-                Id = m.Id,
-                Title = m.Title,
-                Year = m.Year,
-                Duration = m.Duration
-            });
-
-            return Ok(movieDtos);
+            return Ok(movies);
         }
 
         // GET: api/Movies/5
         [HttpGet("{id}")]
         public async Task<ActionResult<MovieDto>> GetMovie(int id)
         {
-            var movie = await _unitOfWork.Movies.GetAsync(id);
+            var movie = await _serviceManager.MovieService.GetMovieAsync(id);
 
             if (movie == null) return NotFound();
 
-            var movieDto = new MovieDto
-            {
-                Id = movie.Id,
-                Title = movie.Title,
-                Year = movie.Year,
-                Duration = movie.Duration
-            };
-
-            return Ok(movieDto);
+            return Ok(movie);
         }
 
         // GET: api/Movies/5/details
         [HttpGet("{id}/details")]
         public async Task<ActionResult<MovieDetailDto>> GetMovieDetails(int id)
         {
-            var movie = await _unitOfWork.Movies.GetWithDetailsAsync(id);
+            var movieDetails = await _serviceManager.MovieService.GetMovieDetailsAsync(id);
 
-            if (movie == null) return NotFound();
+            if (movieDetails == null) return NotFound();
 
-            var movieDetailDto = new MovieDetailDto
-            {
-                // Film data
-                Id = movie.Id,
-                Title = movie.Title,
-                Year = movie.Year,
-                Duration = movie.Duration,
-                // Movie details
-                Synopsis = movie.MovieDetails?.Synopsis,
-                Language = movie.MovieDetails?.Language,
-                Budget = movie.MovieDetails?.Budget,
-                // Relationships
-                Reviews = [.. movie.Reviews.Select(r => new ReviewDto
-                {
-                    Id = r.Id,
-                    ReviewerName = r.ReviewerName,
-                    Rating = r.Rating,
-                    Comment = r.Comment
-                })],
-                Actors = [.. movie.Actors.Select(a => new ActorDto
-                {
-                    Id = a.Id,
-                    Name = a.Name,
-                    BirthYear = a.BirthYear
-                })],
-                Genres = [.. movie.Genres.Select(g => g.Name)]
-            };
-
-            return Ok(movieDetailDto);
+            return Ok(movieDetails);
         }
 
         // PUT: api/Movies/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateDto)
         {
-            var movie = await _unitOfWork.Movies.GetAsync(id, trackChanges: true);
+            var updated = await _serviceManager.MovieService.UpdateMovieAsync(id, updateDto);
 
-            if (movie == null) return NotFound();
-
-            movie.Title = updateDto.Title;
-            movie.Year = updateDto.Year;
-            movie.Duration = updateDto.Duration;
-
-            await _unitOfWork.CompleteAsync();
+            if (!updated) return NotFound();
 
             return NoContent();
         }
@@ -114,37 +63,18 @@ namespace Movies.Presentation.Controllers
         [HttpPost]
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto createDto)
         {
-            var movie = new Movie
-            {
-                Title = createDto.Title,
-                Year = createDto.Year,
-                Duration = createDto.Duration
-            };
+            var movie = await _serviceManager.MovieService.CreateMovieAsync(createDto);
 
-            _unitOfWork.Movies.Add(movie);
-            await _unitOfWork.CompleteAsync();
-
-            var movieDto = new MovieDto
-            {
-                Id = movie.Id,
-                Title = movie.Title,
-                Year = movie.Year,
-                Duration = movie.Duration
-            };
-
-            return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movieDto);
+            return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movie);
         }
 
         // DELETE: api/Movies/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {
-            var movie = await _unitOfWork.Movies.GetAsync(id);
+            var deleted = await _serviceManager.MovieService.DeleteMovieAsync(id);
 
-            if (movie == null) return NotFound();
-
-            _unitOfWork.Movies.Remove(movie);
-            await _unitOfWork.CompleteAsync();
+            if (!deleted) return NotFound();
 
             return NoContent();
         }

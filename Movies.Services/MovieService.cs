@@ -36,13 +36,16 @@ namespace Movies.Services
 
             return new MovieDetailDto
             {
+                // Film data
                 Id = movie.Id,
                 Title = movie.Title,
                 Year = movie.Year,
                 Duration = movie.Duration,
+                // Movie details
                 Synopsis = movie.MovieDetails?.Synopsis,
                 Language = movie.MovieDetails?.Language,
                 Budget = movie.MovieDetails?.Budget,
+                // Relationships
                 Reviews = [.. movie.Reviews.Select(r => new ReviewDto
                 {
                     Id = r.Id,
