@@ -22,6 +22,11 @@ namespace Movies.Data.Repositories
         public async Task<Movie?> GetAsync(int id, bool trackChanges = false) =>
             await Query(trackChanges).FirstOrDefaultAsync(m => m.Id == id);
 
+        public async Task<Movie?> GetWithActorsAsync(int id, bool trackChanges = false) =>
+            await Query(trackChanges)
+            .Include(m => m.Actors)
+            .FirstOrDefaultAsync(m => m.Id == id);
+
         public async Task<bool> AnyAsync(int id) =>
             await _context.Movie.AnyAsync(m => m.Id == id);
 
