@@ -3,7 +3,7 @@ using Movies.Core.DomainContracts;
 using Movies.Core.DTOs;
 using Movies.Core.Entities;
 
-namespace Movies.API.Controllers
+namespace Movies.Presentation.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
