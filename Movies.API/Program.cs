@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Movies.API.Extensions;
 using Scalar.AspNetCore;
+using Movies.Data;
 
 namespace Movies.API
 {

@@ -1,46 +1,47 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movies.Core.Entities;
+using Movies.Data;
 
-namespace Movies.API.Extensions;
-
-public static class SeedDataExtensions
+namespace Movies.API.Extensions
 {
-    public static async Task SeedDataAsync(this WebApplication app)
+    public static class SeedDataExtensions
     {
-        using var scope = app.Services.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<MovieApiContext>();
+        public static async Task SeedDataAsync(this WebApplication app)
+        {
+            using var scope = app.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<MovieApiContext>();
 
-        if (await context.Movie.AnyAsync()) return;
+            if (await context.Movie.AnyAsync()) return;
 
-        // ---------- Genrer ----------
-        var genres = await context.Genre.ToDictionaryAsync(g => g.Name);
+            // ---------- Genrer ----------
+            var genres = await context.Genre.ToDictionaryAsync(g => g.Name);
 
-        var drama = genres["Drama"];
-        var crime = genres["Crime"];
-        var action = genres["Action"];
-        var sciFi = genres["Sci-Fi"];
-        var thriller = genres["Thriller"];
-        var comedy = genres["Comedy"];
-        var adventure = genres["Adventure"];
+            var drama = genres["Drama"];
+            var crime = genres["Crime"];
+            var action = genres["Action"];
+            var sciFi = genres["Sci-Fi"];
+            var thriller = genres["Thriller"];
+            var comedy = genres["Comedy"];
+            var adventure = genres["Adventure"];
 
-        // ---------- Skådespelare ----------
-        var timRobbins = new Actor { Name = "Tim Robbins", BirthYear = 1958 };
-        var morganFreeman = new Actor { Name = "Morgan Freeman", BirthYear = 1937 };
-        var christianBale = new Actor { Name = "Christian Bale", BirthYear = 1974 };
-        var heathLedger = new Actor { Name = "Heath Ledger", BirthYear = 1979 };
-        var leonardoDiCaprio = new Actor { Name = "Leonardo DiCaprio", BirthYear = 1974 };
-        var tomHardy = new Actor { Name = "Tom Hardy", BirthYear = 1977 };
-        var elliotPage = new Actor { Name = "Elliot Page", BirthYear = 1987 };
-        var samuelLJackson = new Actor { Name = "Samuel L. Jackson", BirthYear = 1948 };
-        var johnTravolta = new Actor { Name = "John Travolta", BirthYear = 1954 };
-        var umaThurman = new Actor { Name = "Uma Thurman", BirthYear = 1970 };
-        var tomHanks = new Actor { Name = "Tom Hanks", BirthYear = 1956 };
-        var keanuReeves = new Actor { Name = "Keanu Reeves", BirthYear = 1964 };
-        var laurenceFishburne = new Actor { Name = "Laurence Fishburne", BirthYear = 1961 };
-        var songKangHo = new Actor { Name = "Song Kang-ho", BirthYear = 1967 };
+            // ---------- Skådespelare ----------
+            var timRobbins = new Actor { Name = "Tim Robbins", BirthYear = 1958 };
+            var morganFreeman = new Actor { Name = "Morgan Freeman", BirthYear = 1937 };
+            var christianBale = new Actor { Name = "Christian Bale", BirthYear = 1974 };
+            var heathLedger = new Actor { Name = "Heath Ledger", BirthYear = 1979 };
+            var leonardoDiCaprio = new Actor { Name = "Leonardo DiCaprio", BirthYear = 1974 };
+            var tomHardy = new Actor { Name = "Tom Hardy", BirthYear = 1977 };
+            var elliotPage = new Actor { Name = "Elliot Page", BirthYear = 1987 };
+            var samuelLJackson = new Actor { Name = "Samuel L. Jackson", BirthYear = 1948 };
+            var johnTravolta = new Actor { Name = "John Travolta", BirthYear = 1954 };
+            var umaThurman = new Actor { Name = "Uma Thurman", BirthYear = 1970 };
+            var tomHanks = new Actor { Name = "Tom Hanks", BirthYear = 1956 };
+            var keanuReeves = new Actor { Name = "Keanu Reeves", BirthYear = 1964 };
+            var laurenceFishburne = new Actor { Name = "Laurence Fishburne", BirthYear = 1961 };
+            var songKangHo = new Actor { Name = "Song Kang-ho", BirthYear = 1967 };
 
-        // ---------- Filmer ----------
-        var movies = new List<Movie>
+            // ---------- Filmer ----------
+            var movies = new List<Movie>
         {
             new()
             {
@@ -210,7 +211,8 @@ public static class SeedDataExtensions
             }
         };
 
-        context.Movie.AddRange(movies);
-        await context.SaveChangesAsync();
+            context.Movie.AddRange(movies);
+            await context.SaveChangesAsync();
+        }
     }
 }
