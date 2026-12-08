@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Movies.Core.DomainContracts;
 using Movies.Core.DTOs;
-using Movies.Data;
 
 namespace Movies.API.Controllers
 {
@@ -9,26 +8,25 @@ namespace Movies.API.Controllers
     [ApiController]
     public class GenresController : ControllerBase
     {
-        private readonly MovieApiContext _context;
-        public GenresController(MovieApiContext context)
+        private readonly IUnitOfWork _unitOfWork;
+        public GenresController(IUnitOfWork unitOfWork)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
         }
 
         // GET: api/Genres
         [HttpGet]
         public async Task<ActionResult<IEnumerable<GenreDto>>> GetGenres()
         {
-            var genres = await _context.Genre
-                .Select(g => new GenreDto
-                {
-                    Id = g.Id,
-                    Name = g.Name
-                })
-                .OrderBy(g => g.Name)
-                .ToListAsync();
+            var genres = await _unitOfWork.Genres.GetAllAsync();
 
-            return Ok(genres);
+            var genreDtos = genres.Select(g => new GenreDto
+            {
+                Id = g.Id,
+                Name = g.Name
+            });
+
+            return Ok(genreDtos);
         }
     }
 }
