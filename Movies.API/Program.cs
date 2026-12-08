@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Movies.API.Extensions;
 using Scalar.AspNetCore;
 using Movies.Data;
+using Movies.Core.DomainContracts;
+using Movies.Data.Repositories;
 
 namespace Movies.API
 {
@@ -12,9 +14,9 @@ namespace Movies.API
             var builder = WebApplication.CreateBuilder(args);
             var connectionString = builder.Configuration.GetConnectionString("MovieApiContext") ?? throw new InvalidOperationException("Connection string 'MovieApiContext' not found.");
 
-            builder.Services.AddDbContext<MovieApiContext>(options => options.UseSqlServer(connectionString));
-
             // Add services to the container.
+            builder.Services.AddDbContext<MovieApiContext>(options => options.UseSqlServer(connectionString));
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             builder.Services.AddControllers();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
