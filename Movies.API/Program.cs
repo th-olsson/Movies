@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Movies.API.Extensions;
-using Scalar.AspNetCore;
-using Movies.Data;
+using Movies.Contracts;
 using Movies.Core.DomainContracts;
+using Movies.Data;
 using Movies.Data.Repositories;
+using Movies.Services;
+using Scalar.AspNetCore;
 
 namespace Movies.API
 {
@@ -17,6 +19,7 @@ namespace Movies.API
             // Add services to the container.
             builder.Services.AddDbContext<MovieApiContext>(options => options.UseSqlServer(connectionString));
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            builder.Services.AddScoped<IServiceManager, ServiceManager>();
 
             builder.Services.AddControllers();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
