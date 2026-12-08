@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Movies.Core.DomainContracts;
+using Movies.Contracts;
 using Movies.Core.DTOs;
-using Movies.Core.Entities;
+using System.Diagnostics;
 
 namespace Movies.Presentation.Controllers
 {
@@ -9,58 +9,39 @@ namespace Movies.Presentation.Controllers
     [ApiController]
     public class ActorsController : ControllerBase
     {
-        private readonly IUnitOfWork _unitOfWork;
-        public ActorsController(IUnitOfWork unitOfWork)
+        private readonly IServiceManager _serviceManager;
+        public ActorsController(IServiceManager serviceManager)
         {
-            _unitOfWork = unitOfWork;
+            _serviceManager = serviceManager;
         }
 
         // GET: api/Actors
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ActorDto>>> GetActors()
         {
-            var actors = await _unitOfWork.Actors.GetAllAsync();
+            var actors = await _serviceManager.ActorService.GetActorsAsync();
 
-            var actorDtos = actors.Select(a => new ActorDto
-            {
-                Id = a.Id,
-                Name = a.Name,
-                BirthYear = a.BirthYear
-            });
-
-            return Ok(actorDtos);
+            return Ok(actors);
         }
 
         // GET: api/Actors/5
         [HttpGet("{id}")]
         public async Task<ActionResult<ActorDto>> GetActor(int id)
         {
-            var actor = await _unitOfWork.Actors.GetAsync(id);
+            var actor = await _serviceManager.ActorService.GetActorAsync(id);
 
             if (actor == null) return NotFound();
 
-            var actorDto = new ActorDto
-            {
-                Id = actor.Id,
-                Name = actor.Name,
-                BirthYear = actor.BirthYear
-            };
-
-            return Ok(actorDto);
+            return Ok(actor);
         }
 
         // PUT: api/Actors/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto updateDto)
         {
-            var actor = await _unitOfWork.Actors.GetAsync(id, trackChanges: true);
+            var updated = await _serviceManager.ActorService.UpdateActorAsync(id, updateDto);
 
-            if (actor == null) return NotFound();
-
-            actor.Name = updateDto.Name;
-            actor.BirthYear = updateDto.BirthYear;
-
-            await _unitOfWork.CompleteAsync();
+            if (!updated) return NotFound();
 
             return NoContent();
         }
@@ -69,51 +50,33 @@ namespace Movies.Presentation.Controllers
         [HttpPost]
         public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto createDto)
         {
-            var actor = new Actor
-            {
-                Name = createDto.Name,
-                BirthYear = createDto.BirthYear,
-            };
+            var actor = await _serviceManager.ActorService.CreateActorAsync(createDto);
 
-            _unitOfWork.Actors.Add(actor);
-            await _unitOfWork.CompleteAsync();
-
-            var actorDto = new ActorDto
-            {
-                Id = actor.Id,
-                Name = actor.Name,
-                BirthYear = actor.BirthYear
-            };
-
-            return CreatedAtAction(nameof(GetActor), new { id = actor.Id }, actorDto);
+            return CreatedAtAction(nameof(GetActor), new { id = actor.Id }, actor);
         }
 
         // POST: api/Movies/5/Actors/3
         [HttpPost("/api/Movies/{movieId}/Actors/{actorId}")]
         public async Task<IActionResult> AddActorToMovie(int movieId, int actorId)
         {
-            var movie = await _unitOfWork.Movies.GetWithActorsAsync(movieId, trackChanges: true);
-            var actor = await _unitOfWork.Actors.GetAsync(actorId, trackChanges: true);
+            var result = await _serviceManager.ActorService.AddActorToMovieAsync(movieId, actorId);
 
-            if (movie == null || actor == null) return NotFound();
-            if (movie.Actors.Any(a => a.Id == actorId)) return Conflict("Actor is already associated with the movie.");
-
-            movie.Actors.Add(actor);
-            await _unitOfWork.CompleteAsync();
-
-            return NoContent();
+            return result switch
+            {
+                AddActorToMovieResult.NotFound => NotFound(),
+                AddActorToMovieResult.AlreadyAdded => Conflict("Actor is already associated with the movie."),
+                AddActorToMovieResult.Success => NoContent(),
+                _ => throw new UnreachableException("Unexpected result from AddActorToMovieAsync")
+            };
         }
 
         // DELETE: api/Actors/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteActor(int id)
         {
-            var actor = await _unitOfWork.Actors.GetAsync(id, trackChanges: true);
+            var deleted = await _serviceManager.ActorService.DeleteActorAsync(id);
 
-            if (actor == null) return NotFound();
-
-            _unitOfWork.Actors.Remove(actor);
-            await _unitOfWork.CompleteAsync();
+            if (!deleted) return NotFound();
 
             return NoContent();
         }
