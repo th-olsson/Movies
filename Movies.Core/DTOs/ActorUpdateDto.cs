@@ -1,8 +1,8 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Movies.API.DTOs
+namespace Movies.Core.DTOs
 {
-    public record ActorCreateDto
+    public record ActorUpdateDto
     {
         [Required]
         [MaxLength(100)]

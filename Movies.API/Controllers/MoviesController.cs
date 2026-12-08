@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Movies.API.DTOs;
-using Movies.API.Models;
+using Movies.Core.DTOs;
+using Movies.Core.Entities;
 
 namespace Movies.API.Controllers
 {

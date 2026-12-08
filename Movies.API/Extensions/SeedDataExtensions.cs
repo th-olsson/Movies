@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Movies.API.Models;
+using Movies.Core.Entities;
 
 namespace Movies.API.Extensions;
 

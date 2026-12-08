@@ -1,4 +1,4 @@
-﻿namespace Movies.API.DTOs
+﻿namespace Movies.Core.DTOs
 {
     public record MovieDetailDto
     {
