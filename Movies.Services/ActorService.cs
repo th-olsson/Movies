@@ -3,6 +3,7 @@ using Movies.Core.DomainContracts;
 using Movies.Core.DTOs;
 using Movies.Core.Entities;
 using Movies.Core.Exceptions;
+using Movies.Core.Paging;
 
 namespace Movies.Services
 {
@@ -15,11 +16,11 @@ namespace Movies.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<IEnumerable<ActorDto>> GetActorsAsync()
+        public async Task<PagedResult<ActorDto>> GetActorsAsync(PagingParameters parameters)
         {
-            var actors = await _unitOfWork.Actors.GetAllAsync();
+            var actors = await _unitOfWork.Actors.GetAllAsync(parameters);
 
-            return actors.Select(a => ToDto(a));
+            return actors.Map(a => ToDto(a));
         }
 
         public async Task<ActorDto> GetActorAsync(int id)

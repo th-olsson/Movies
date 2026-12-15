@@ -1,10 +1,11 @@
 ﻿using Movies.Core.Entities;
+using Movies.Core.Paging;
 
 namespace Movies.Core.DomainContracts
 {
     public interface IActorRepository
     {
-        Task<IEnumerable<Actor>> GetAllAsync(bool trackChanges = false);
+        Task<PagedResult<Actor>> GetAllAsync(PagingParameters parameters, bool trackChanges = false);
         Task<Actor?> GetAsync(int id, bool trackChanges = false);
         Task<bool> AnyAsync(int id);
         void Add(Actor actor);
