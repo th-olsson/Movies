@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Movies.Data;
 
 #nullable disable
 
@@ -121,6 +122,11 @@ namespace Movies.Data.Migrations
                         {
                             Id = 7,
                             Name = "Adventure"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Documentary"
                         });
                 });
 
