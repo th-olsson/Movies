@@ -2,6 +2,7 @@
 using Movies.Core.DomainContracts;
 using Movies.Core.Entities;
 using Movies.Core.Paging;
+using Movies.Data.Extensions;
 
 namespace Movies.Data.Repositories
 {
@@ -30,15 +31,9 @@ namespace Movies.Data.Repositories
             if (!string.IsNullOrWhiteSpace(parameters.Actor))
                 query = query.Where(m => m.Actors.Any(a => a.Name == parameters.Actor));
 
-            var totalItems = await query.CountAsync();
-
-            var movies = await query
+            return await query
                 .OrderBy(m => m.Id)
-                .Skip((parameters.Page - 1) * parameters.PageSize)
-                .Take(parameters.PageSize)
-                .ToListAsync();
-
-            return new PagedResult<Movie>(movies, totalItems, parameters.Page, parameters.PageSize);
+                .ToPagedResultAsync(parameters);
         }
 
         public async Task<Movie?> GetAsync(int id, bool trackChanges = false) =>
