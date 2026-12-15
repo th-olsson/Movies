@@ -2,6 +2,7 @@
 using Movies.Core.DomainContracts;
 using Movies.Core.DTOs;
 using Movies.Core.Entities;
+using Movies.Core.Exceptions;
 
 namespace Movies.Services
 {
@@ -14,29 +15,26 @@ namespace Movies.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<IEnumerable<ReviewDto>?> GetReviewsAsync(int movieId)
+        public async Task<IEnumerable<ReviewDto>> GetReviewsAsync(int movieId)
         {
-            var movieExists = await _unitOfWork.Movies.AnyAsync(movieId);
-
-            if (!movieExists) return null;
+            await EnsureMovieExistsAsync(movieId);
 
             var reviews = await _unitOfWork.Reviews.GetByMovieIdAsync(movieId);
 
             return reviews.Select(r => ToDto(r));
         }
 
-        public async Task<ReviewDto?> GetReviewAsync(int id)
+        public async Task<ReviewDto> GetReviewAsync(int id)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id);
+            var review = await _unitOfWork.Reviews.GetAsync(id)
+                ?? throw new NotFoundException(nameof(Review), id);
 
-            return review == null ? null : ToDto(review);
+            return ToDto(review);
         }
 
-        public async Task<ReviewDto?> CreateReviewAsync(int movieId, ReviewCreateDto createDto)
+        public async Task<ReviewDto> CreateReviewAsync(int movieId, ReviewCreateDto createDto)
         {
-            var movieExists = await _unitOfWork.Movies.AnyAsync(movieId);
-
-            if (!movieExists) return null;
+            await EnsureMovieExistsAsync(movieId);
 
             var review = new Review
             {
@@ -52,16 +50,19 @@ namespace Movies.Services
             return ToDto(review);
         }
 
-        public async Task<bool> DeleteReviewAsync(int id)
+        public async Task DeleteReviewAsync(int id)
         {
-            var review = await _unitOfWork.Reviews.GetAsync(id, trackChanges: true);
-
-            if (review == null) return false;
+            var review = await _unitOfWork.Reviews.GetAsync(id, trackChanges: true)
+                ?? throw new NotFoundException(nameof(Review), id);
 
             _unitOfWork.Reviews.Remove(review);
             await _unitOfWork.CompleteAsync();
+        }
 
-            return true;
+        private async Task EnsureMovieExistsAsync(int movieId)
+        {
+            if (!await _unitOfWork.Movies.AnyAsync(movieId))
+                throw new NotFoundException(nameof(Movie), movieId);
         }
 
         private static ReviewDto ToDto(Review review) => new()

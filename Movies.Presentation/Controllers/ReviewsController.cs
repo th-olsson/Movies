@@ -20,8 +20,6 @@ namespace Movies.Presentation.Controllers
         {
             var reviews = await _serviceManager.ReviewService.GetReviewsAsync(movieId);
 
-            if (reviews == null) return NotFound();
-
             return Ok(reviews);
         }
 
@@ -30,8 +28,6 @@ namespace Movies.Presentation.Controllers
         public async Task<ActionResult<ReviewDto>> GetReview(int id)
         {
             var review = await _serviceManager.ReviewService.GetReviewAsync(id);
-
-            if (review == null) return NotFound();
 
             return Ok(review);
         }
@@ -42,8 +38,6 @@ namespace Movies.Presentation.Controllers
         {
             var review = await _serviceManager.ReviewService.CreateReviewAsync(movieId, createDto);
 
-            if (review == null) return NotFound();
-
             return CreatedAtAction(nameof(GetReview), new { id = review.Id }, review);
         }
 
@@ -51,9 +45,7 @@ namespace Movies.Presentation.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReview(int id)
         {
-            var deleted = await _serviceManager.ReviewService.DeleteReviewAsync(id);
-
-            if (!deleted) return NotFound();
+            await _serviceManager.ReviewService.DeleteReviewAsync(id);
 
             return NoContent();
         }
