@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
 using Movies.Core.DTOs;
-using System.Diagnostics;
 
 namespace Movies.Presentation.Controllers
 {
@@ -30,8 +29,6 @@ namespace Movies.Presentation.Controllers
         {
             var actor = await _serviceManager.ActorService.GetActorAsync(id);
 
-            if (actor == null) return NotFound();
-
             return Ok(actor);
         }
 
@@ -39,9 +36,7 @@ namespace Movies.Presentation.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto updateDto)
         {
-            var updated = await _serviceManager.ActorService.UpdateActorAsync(id, updateDto);
-
-            if (!updated) return NotFound();
+            await _serviceManager.ActorService.UpdateActorAsync(id, updateDto);
 
             return NoContent();
         }
@@ -59,24 +54,16 @@ namespace Movies.Presentation.Controllers
         [HttpPost("/api/Movies/{movieId}/Actors/{actorId}")]
         public async Task<IActionResult> AddActorToMovie(int movieId, int actorId)
         {
-            var result = await _serviceManager.ActorService.AddActorToMovieAsync(movieId, actorId);
+            await _serviceManager.ActorService.AddActorToMovieAsync(movieId, actorId);
 
-            return result switch
-            {
-                AddActorToMovieResult.NotFound => NotFound(),
-                AddActorToMovieResult.AlreadyAdded => Conflict("Actor is already associated with the movie."),
-                AddActorToMovieResult.Success => NoContent(),
-                _ => throw new UnreachableException("Unexpected result from AddActorToMovieAsync")
-            };
+            return NoContent();
         }
 
         // DELETE: api/Actors/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteActor(int id)
         {
-            var deleted = await _serviceManager.ActorService.DeleteActorAsync(id);
-
-            if (!deleted) return NotFound();
+            await _serviceManager.ActorService.DeleteActorAsync(id);
 
             return NoContent();
         }
