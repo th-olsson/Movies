@@ -13,5 +13,8 @@ namespace Movies.Core.DTOs
 
         [Range(1, 600)]
         public int Duration { get; init; }
+
+        [MinLength(1, ErrorMessage = "A movie must have at least one genre.")]
+        public List<int> GenreIds { get; init; } = [];
     }
 }

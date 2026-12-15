@@ -20,5 +20,10 @@ namespace Movies.Data.Repositories
                 .AsNoTracking()
                 .OrderBy(g => g.Name)
                 .ToPagedResultAsync(parameters);
+
+        public async Task<List<Genre>> GetByIdsAsync(IEnumerable<int> ids) =>
+            await _context.Genre
+                .Where(g => ids.Contains(g.Id))
+                .ToListAsync();
     }
 }

@@ -64,11 +64,20 @@ namespace Movies.Services
 
         public async Task<MovieDto> CreateMovieAsync(MovieCreateDto createDto)
         {
+            var genreIds = createDto.GenreIds.Distinct().ToList();
+            var genres = await _unitOfWork.Genres.GetByIdsAsync(genreIds);
+
+            var missingIds = genreIds.Except(genres.Select(g => g.Id)).ToList();
+            if (missingIds.Count > 0)
+                throw new BadRequestException(
+                    $"Genre(s) with id {string.Join(", ", missingIds)} do not exist.");
+
             var movie = new Movie
             {
                 Title = createDto.Title,
                 Year = createDto.Year,
-                Duration = createDto.Duration
+                Duration = createDto.Duration,
+                Genres = genres
             };
 
             _unitOfWork.Movies.Add(movie);
