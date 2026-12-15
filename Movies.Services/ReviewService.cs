@@ -9,6 +9,10 @@ namespace Movies.Services
 {
     public class ReviewService : IReviewService
     {
+        private const int MaxReviews = 10;
+        private const int MaxReviewsForOldMovies = 5;
+        private const int OldMovieAgeInYears = 20;
+
         private readonly IUnitOfWork _unitOfWork;
 
         public ReviewService(IUnitOfWork unitOfWork)
@@ -35,7 +39,16 @@ namespace Movies.Services
 
         public async Task<ReviewDto> CreateReviewAsync(int movieId, ReviewCreateDto createDto)
         {
-            await EnsureMovieExistsAsync(movieId);
+            var movie = await _unitOfWork.Movies.GetAsync(movieId)
+                ?? throw new NotFoundException(nameof(Movie), movieId);
+
+            var movieAge = DateTime.UtcNow.Year - movie.Year;
+            var maxReviews = movieAge > OldMovieAgeInYears ? MaxReviewsForOldMovies : MaxReviews;
+
+            var reviewCount = await _unitOfWork.Reviews.CountByMovieIdAsync(movieId);
+            if (reviewCount >= maxReviews)
+                throw new ConflictException(
+                    $"Movie with id {movieId} already has the maximum of {maxReviews} reviews.");
 
             var review = new Review
             {

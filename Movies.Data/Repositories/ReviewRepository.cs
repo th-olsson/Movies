@@ -27,6 +27,9 @@ namespace Movies.Data.Repositories
         public async Task<Review?> GetAsync(int id, bool trackChanges = false) =>
             await Query(trackChanges).FirstOrDefaultAsync(r => r.Id == id);
 
+        public async Task<int> CountByMovieIdAsync(int movieId) =>
+            await _context.Review.CountAsync(r => r.MovieId == movieId);
+
         public void Add(Review review) => _context.Review.Add(review);
         public void Remove(Review review) => _context.Review.Remove(review);
     }
