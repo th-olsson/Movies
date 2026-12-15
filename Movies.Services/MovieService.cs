@@ -4,6 +4,7 @@ using Movies.Core.DTOs;
 using Movies.Core.Entities;
 using Movies.Core.Exceptions;
 using Movies.Core.Paging;
+using Movies.Core.Rules;
 
 namespace Movies.Services
 {
@@ -75,12 +76,18 @@ namespace Movies.Services
                 throw new BadRequestException(
                     $"Genre(s) with id {string.Join(", ", missingIds)} do not exist.");
 
+            var isDocumentary = genres.Any(g => g.Name == MovieRules.DocumentaryGenre);
+            if (isDocumentary && createDto.Budget > MovieRules.MaxDocumentaryBudget)
+                throw new BadRequestException(
+                    $"A documentary cannot have a budget over {MovieRules.MaxDocumentaryBudget}.");
+
             var movie = new Movie
             {
                 Title = createDto.Title,
                 Year = createDto.Year,
                 Duration = createDto.Duration,
-                Genres = genres
+                Genres = genres,
+                MovieDetails = CreateDetails(createDto)
             };
 
             _unitOfWork.Movies.Add(movie);
@@ -111,6 +118,20 @@ namespace Movies.Services
 
             _unitOfWork.Movies.Remove(movie);
             await _unitOfWork.CompleteAsync();
+        }
+
+        // Creates details only if the client sent at least one of the fields
+        private static MovieDetails? CreateDetails(MovieCreateDto dto)
+        {
+            if (dto.Synopsis == null && dto.Language == null && dto.Budget == null)
+                return null;
+
+            return new MovieDetails
+            {
+                Synopsis = dto.Synopsis ?? string.Empty,
+                Language = dto.Language ?? string.Empty,
+                Budget = dto.Budget ?? 0
+            };
         }
 
         private static MovieDto ToDto(Movie movie) => new()
