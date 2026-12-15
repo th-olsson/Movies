@@ -7,7 +7,7 @@ namespace Movies.Core.DomainContracts
     {
         Task<PagedResult<Movie>> GetAllAsync(MovieQueryParameters parameters, bool trackChanges = false);
         Task<Movie?> GetAsync(int id, bool trackChanges = false);
-        Task<Movie?> GetWithActorsAsync(int id, bool trackChanges = false);
+        Task<Movie?> GetWithActorsAndGenresAsync(int id, bool trackChanges = false);
         Task<Movie?> GetWithDetailsAsync(int id, bool trackChanges = false);
         Task<bool> AnyAsync(int id);
         Task<bool> TitleExistsAsync(string title, int? excludeId = null);

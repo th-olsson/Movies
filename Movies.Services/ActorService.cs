@@ -4,6 +4,7 @@ using Movies.Core.DTOs;
 using Movies.Core.Entities;
 using Movies.Core.Exceptions;
 using Movies.Core.Paging;
+using Movies.Core.Rules;
 
 namespace Movies.Services
 {
@@ -67,7 +68,7 @@ namespace Movies.Services
 
         public async Task AddActorToMovieAsync(int movieId, int actorId)
         {
-            var movie = await _unitOfWork.Movies.GetWithActorsAsync(movieId, trackChanges: true)
+            var movie = await _unitOfWork.Movies.GetWithActorsAndGenresAsync(movieId, trackChanges: true)
                 ?? throw new NotFoundException(nameof(Movie), movieId);
 
             var actor = await _unitOfWork.Actors.GetAsync(actorId, trackChanges: true)
@@ -75,6 +76,11 @@ namespace Movies.Services
 
             if (movie.Actors.Any(a => a.Id == actorId))
                 throw new ConflictException($"Actor with id {actorId} is already associated with movie with id {movieId}.");
+
+            var isDocumentary = movie.Genres.Any(g => g.Name == MovieRules.DocumentaryGenre);
+            if (isDocumentary && movie.Actors.Count >= MovieRules.MaxDocumentaryActors)
+                throw new ConflictException(
+                    $"A documentary cannot have more than {MovieRules.MaxDocumentaryActors} actors.");
 
             movie.Actors.Add(actor);
             await _unitOfWork.CompleteAsync();

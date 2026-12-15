@@ -39,9 +39,10 @@ namespace Movies.Data.Repositories
         public async Task<Movie?> GetAsync(int id, bool trackChanges = false) =>
             await Query(trackChanges).FirstOrDefaultAsync(m => m.Id == id);
 
-        public async Task<Movie?> GetWithActorsAsync(int id, bool trackChanges = false) =>
+        public async Task<Movie?> GetWithActorsAndGenresAsync(int id, bool trackChanges = false) =>
             await Query(trackChanges)
                 .Include(m => m.Actors)
+                .Include(m => m.Genres)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
         public async Task<Movie?> GetWithDetailsAsync(int id, bool trackChanges = false) =>
@@ -58,7 +59,7 @@ namespace Movies.Data.Repositories
 
         public async Task<bool> TitleExistsAsync(string title, int? excludeId = null) =>
             await _context.Movie.AnyAsync(m =>
-            m.Title == title && (excludeId == null || m.Id != excludeId));
+                m.Title == title && (excludeId == null || m.Id != excludeId));
 
         public void Add(Movie movie) => _context.Movie.Add(movie);
         public void Update(Movie movie) => _context.Movie.Update(movie);
