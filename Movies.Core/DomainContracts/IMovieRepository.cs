@@ -10,6 +10,7 @@ namespace Movies.Core.DomainContracts
         Task<Movie?> GetWithActorsAsync(int id, bool trackChanges = false);
         Task<Movie?> GetWithDetailsAsync(int id, bool trackChanges = false);
         Task<bool> AnyAsync(int id);
+        Task<bool> TitleExistsAsync(string title, int? excludeId = null);
         void Add(Movie movie);
         void Update(Movie movie);
         void Remove(Movie movie);

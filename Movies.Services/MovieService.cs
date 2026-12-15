@@ -64,6 +64,9 @@ namespace Movies.Services
 
         public async Task<MovieDto> CreateMovieAsync(MovieCreateDto createDto)
         {
+            if (await _unitOfWork.Movies.TitleExistsAsync(createDto.Title))
+                throw new ConflictException($"A movie with the title '{createDto.Title}' already exists.");
+
             var genreIds = createDto.GenreIds.Distinct().ToList();
             var genres = await _unitOfWork.Genres.GetByIdsAsync(genreIds);
 
@@ -90,6 +93,9 @@ namespace Movies.Services
         {
             var movie = await _unitOfWork.Movies.GetAsync(id, trackChanges: true)
                 ?? throw new NotFoundException(nameof(Movie), id);
+
+            if (await _unitOfWork.Movies.TitleExistsAsync(updateDto.Title, id))
+                throw new ConflictException($"A movie with the title '{updateDto.Title}' already exists.");
 
             movie.Title = updateDto.Title;
             movie.Year = updateDto.Year;

@@ -14,6 +14,14 @@ namespace Movies.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<Movie>()
+                .Property(m => m.Title)
+                .HasMaxLength(200);
+
+            modelBuilder.Entity<Movie>()
+                .HasIndex(m => m.Title)
+                .IsUnique();
+
             modelBuilder.Entity<Genre>().HasData(
                 new Genre { Id = 1, Name = "Drama" },
                 new Genre { Id = 2, Name = "Crime" },
