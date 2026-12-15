@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Movies.API.Extensions;
+using Movies.API.Middleware;
 using Movies.Contracts;
 using Movies.Core.DomainContracts;
 using Movies.Data;
@@ -20,6 +21,8 @@ namespace Movies.API
             builder.Services.AddDbContext<MovieApiContext>(options => options.UseSqlServer(connectionString));
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IServiceManager, ServiceManager>();
+            builder.Services.AddProblemDetails();
+            builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
             builder.Services.AddControllers()
                 .AddApplicationPart(typeof(Movies.Presentation.AssemblyReference).Assembly);
@@ -27,6 +30,7 @@ namespace Movies.API
             builder.Services.AddOpenApi();
 
             var app = builder.Build();
+            app.UseExceptionHandler();
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
