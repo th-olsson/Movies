@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movies.Core.DomainContracts;
 using Movies.Core.Entities;
+using Movies.Core.Paging;
+using Movies.Data.Extensions;
 
 namespace Movies.Data.Repositories
 {
@@ -13,10 +15,10 @@ namespace Movies.Data.Repositories
             _context = context;
         }
 
-        public async Task<IEnumerable<Genre>> GetAllAsync() =>
+        public async Task<PagedResult<Genre>> GetAllAsync(PagingParameters parameters) =>
             await _context.Genre
                 .AsNoTracking()
                 .OrderBy(g => g.Name)
-                .ToListAsync();
+                .ToPagedResultAsync(parameters);
     }
 }

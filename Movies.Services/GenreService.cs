@@ -1,6 +1,7 @@
 ﻿using Movies.Contracts;
 using Movies.Core.DomainContracts;
 using Movies.Core.DTOs;
+using Movies.Core.Paging;
 
 namespace Movies.Services
 {
@@ -13,11 +14,11 @@ namespace Movies.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<IEnumerable<GenreDto>> GetGenresAsync()
+        public async Task<PagedResult<GenreDto>> GetGenresAsync(PagingParameters parameters)
         {
-            var genres = await _unitOfWork.Genres.GetAllAsync();
+            var genres = await _unitOfWork.Genres.GetAllAsync(parameters);
 
-            return genres.Select(g => new GenreDto
+            return genres.Map(g => new GenreDto
             {
                 Id = g.Id,
                 Name = g.Name

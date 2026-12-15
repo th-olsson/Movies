@@ -1,9 +1,10 @@
 ﻿using Movies.Core.DTOs;
+using Movies.Core.Paging;
 
 namespace Movies.Contracts
 {
     public interface IGenreService
     {
-        Task<IEnumerable<GenreDto>> GetGenresAsync();
+        Task<PagedResult<GenreDto>> GetGenresAsync(PagingParameters parameters);
     }
 }

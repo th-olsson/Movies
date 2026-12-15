@@ -1,9 +1,10 @@
 ﻿using Movies.Core.Entities;
+using Movies.Core.Paging;
 
 namespace Movies.Core.DomainContracts
 {
     public interface IGenreRepository
     {
-        Task<IEnumerable<Genre>> GetAllAsync();
+        Task<PagedResult<Genre>> GetAllAsync(PagingParameters parameters);
     }
 }
