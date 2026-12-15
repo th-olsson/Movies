@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movies.Core.DomainContracts;
 using Movies.Core.Entities;
+using Movies.Core.Paging;
+using Movies.Data.Extensions;
 
 namespace Movies.Data.Repositories
 {
@@ -16,10 +18,11 @@ namespace Movies.Data.Repositories
         private IQueryable<Review> Query(bool trackChanges) =>
             trackChanges ? _context.Review : _context.Review.AsNoTracking();
 
-        public async Task<IEnumerable<Review>> GetByMovieIdAsync(int movieId, bool trackChanges = false) =>
+        public async Task<PagedResult<Review>> GetByMovieIdAsync(int movieId, PagingParameters parameters, bool trackChanges = false) =>
             await Query(trackChanges)
                 .Where(r => r.MovieId == movieId)
-                .ToListAsync();
+                .OrderBy(r => r.Id)
+                .ToPagedResultAsync(parameters);
 
         public async Task<Review?> GetAsync(int id, bool trackChanges = false) =>
             await Query(trackChanges).FirstOrDefaultAsync(r => r.Id == id);

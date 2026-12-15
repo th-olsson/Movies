@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
 using Movies.Core.DTOs;
+using Movies.Core.Paging;
 
 namespace Movies.Presentation.Controllers
 {
@@ -14,11 +15,12 @@ namespace Movies.Presentation.Controllers
             _serviceManager = serviceManager;
         }
 
-        // GET: api/Movies/5/Reviews
+        // GET: api/Movies/5/Reviews?page=1&pageSize=10
         [HttpGet("/api/Movies/{movieId}/Reviews")]
-        public async Task<ActionResult<IEnumerable<ReviewDto>>> GetReviews(int movieId)
+        public async Task<ActionResult<PagedResult<ReviewDto>>> GetReviews(
+            int movieId, [FromQuery] PagingParameters parameters)
         {
-            var reviews = await _serviceManager.ReviewService.GetReviewsAsync(movieId);
+            var reviews = await _serviceManager.ReviewService.GetReviewsAsync(movieId, parameters);
 
             return Ok(reviews);
         }
