@@ -32,8 +32,6 @@ namespace Movies.Presentation.Controllers
         {
             var movie = await _serviceManager.MovieService.GetMovieAsync(id);
 
-            if (movie == null) return NotFound();
-
             return Ok(movie);
         }
 
@@ -43,8 +41,6 @@ namespace Movies.Presentation.Controllers
         {
             var movieDetails = await _serviceManager.MovieService.GetMovieDetailsAsync(id);
 
-            if (movieDetails == null) return NotFound();
-
             return Ok(movieDetails);
         }
 
@@ -52,9 +48,7 @@ namespace Movies.Presentation.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateDto)
         {
-            var updated = await _serviceManager.MovieService.UpdateMovieAsync(id, updateDto);
-
-            if (!updated) return NotFound();
+            await _serviceManager.MovieService.UpdateMovieAsync(id, updateDto);
 
             return NoContent();
         }
@@ -72,9 +66,7 @@ namespace Movies.Presentation.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {
-            var deleted = await _serviceManager.MovieService.DeleteMovieAsync(id);
-
-            if (!deleted) return NotFound();
+            await _serviceManager.MovieService.DeleteMovieAsync(id);
 
             return NoContent();
         }
