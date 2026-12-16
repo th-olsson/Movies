@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
 using Movies.Core.DTOs;
@@ -15,7 +16,7 @@ namespace Movies.Presentation.Controllers
             _serviceManager = serviceManager;
         }
 
-        // GET: api/Movies?genre=Drama&page=1&pageSize=10
+        // GET: api/Movies
         [HttpGet]
         public async Task<ActionResult<PagedResult<MovieDto>>> GetMovies(
             [FromQuery] MovieQueryParameters parameters)
@@ -48,6 +49,33 @@ namespace Movies.Presentation.Controllers
         public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateDto)
         {
             await _serviceManager.MovieService.UpdateMovieAsync(id, updateDto);
+
+            return NoContent();
+        }
+
+        // PATCH: api/Movies/5
+        [HttpPatch("{id}")]
+        [Consumes("application/json-patch+json")]
+        public async Task<IActionResult> PatchMovie(
+            int id,
+            [FromBody] JsonPatchDocument<MoviePatchDto> patchDocument)
+        {
+            if (patchDocument is null)
+                return BadRequest();
+
+            var patchDto = await _serviceManager.MovieService.GetMovieForPatchAsync(id);
+
+            // Invalid operations (e.g. a path that does not exist) end up in ModelState
+            patchDocument.ApplyTo(patchDto, error =>
+                ModelState.AddModelError(string.Empty, error.ErrorMessage));
+
+            // Validate the patched result against the DTO's data annotations
+            TryValidateModel(patchDto);
+
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+
+            await _serviceManager.MovieService.PatchMovieAsync(id, patchDto);
 
             return NoContent();
         }

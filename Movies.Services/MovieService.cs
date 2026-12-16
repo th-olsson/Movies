@@ -63,6 +63,14 @@ namespace Movies.Services
             };
         }
 
+        public async Task<MoviePatchDto> GetMovieForPatchAsync(int id)
+        {
+            var movie = await _unitOfWork.Movies.GetWithDetailsAsync(id)
+                ?? throw new NotFoundException(nameof(Movie), id);
+
+            return ToPatchDto(movie);
+        }
+
         public async Task<MovieDto> CreateMovieAsync(MovieCreateDto createDto)
         {
             if (await _unitOfWork.Movies.TitleExistsAsync(createDto.Title))
@@ -76,10 +84,7 @@ namespace Movies.Services
                 throw new BadRequestException(
                     $"Genre(s) with id {string.Join(", ", missingIds)} do not exist.");
 
-            var isDocumentary = genres.Any(g => g.Name == MovieRules.DocumentaryGenre);
-            if (isDocumentary && createDto.Budget > MovieRules.MaxDocumentaryBudget)
-                throw new BadRequestException(
-                    $"A documentary cannot have a budget over {MovieRules.MaxDocumentaryBudget}.");
+            EnsureDocumentaryBudget(genres, createDto.Budget);
 
             var movie = new Movie
             {
@@ -111,6 +116,43 @@ namespace Movies.Services
             await _unitOfWork.CompleteAsync();
         }
 
+        public async Task PatchMovieAsync(int id, MoviePatchDto patchDto)
+        {
+            // Tracked: the movie and its details are modified and saved
+            var movie = await _unitOfWork.Movies.GetWithDetailsAsync(id, trackChanges: true)
+                ?? throw new NotFoundException(nameof(Movie), id);
+
+            if (await _unitOfWork.Movies.TitleExistsAsync(patchDto.Title, id))
+                throw new ConflictException($"A movie with the title '{patchDto.Title}' already exists.");
+
+            EnsureDocumentaryBudget(movie.Genres, patchDto.Details?.Budget);
+
+            movie.Title = patchDto.Title;
+            movie.Year = patchDto.Year;
+            movie.Duration = patchDto.Duration;
+
+            if (patchDto.Details is not null)
+            {
+                if (movie.MovieDetails is null)
+                {
+                    movie.MovieDetails = new MovieDetails
+                    {
+                        Synopsis = patchDto.Details.Synopsis,
+                        Language = patchDto.Details.Language,
+                        Budget = patchDto.Details.Budget
+                    };
+                }
+                else
+                {
+                    movie.MovieDetails.Synopsis = patchDto.Details.Synopsis;
+                    movie.MovieDetails.Language = patchDto.Details.Language;
+                    movie.MovieDetails.Budget = patchDto.Details.Budget;
+                }
+            }
+
+            await _unitOfWork.CompleteAsync();
+        }
+
         public async Task DeleteMovieAsync(int id)
         {
             var movie = await _unitOfWork.Movies.GetAsync(id, trackChanges: true)
@@ -133,6 +175,27 @@ namespace Movies.Services
                 Budget = dto.Budget ?? 0
             };
         }
+
+        private static void EnsureDocumentaryBudget(IEnumerable<Genre> genres, int? budget)
+        {
+            var isDocumentary = genres.Any(g => g.Name == MovieRules.DocumentaryGenre);
+            if (isDocumentary && budget > MovieRules.MaxDocumentaryBudget)
+                throw new BadRequestException(
+                    $"A documentary cannot have a budget over {MovieRules.MaxDocumentaryBudget}.");
+        }
+
+        private static MoviePatchDto ToPatchDto(Movie movie) => new()
+        {
+            Title = movie.Title,
+            Year = movie.Year,
+            Duration = movie.Duration,
+            Details = movie.MovieDetails is null ? null : new MovieDetailsPatchDto
+            {
+                Synopsis = movie.MovieDetails.Synopsis,
+                Language = movie.MovieDetails.Language,
+                Budget = movie.MovieDetails.Budget
+            }
+        };
 
         private static MovieDto ToDto(Movie movie) => new()
         {
