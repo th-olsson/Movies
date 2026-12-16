@@ -1,5 +1,6 @@
-using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Asp.Versioning;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
 using Movies.Core.DTOs;
@@ -7,10 +8,14 @@ using Movies.Core.Paging;
 
 namespace Movies.Presentation.Controllers
 {
+    /// <summary>
+    /// Manage movies, including their details and genres.
+    /// </summary>
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
     [ApiVersion("1.0")]
     [ApiVersion("2.0")]
+    [Produces("application/json")]
     public class MoviesController : ControllerBase
     {
         private readonly IServiceManager _serviceManager;
@@ -19,9 +24,14 @@ namespace Movies.Presentation.Controllers
             _serviceManager = serviceManager;
         }
 
-        // GET: api/v1/Movies
+        /// <summary>
+        /// Gets a paged list of movies, optionally filtered by genre, year or actor.
+        /// </summary>
+        /// <param name="parameters">Paging and filter options.</param>
+        /// <response code="200">Returns the movies and paging metadata.</response>
         [HttpGet]
         [MapToApiVersion("1.0")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<PagedResult<MovieDto>>> GetMovies(
             [FromQuery] MovieQueryParameters parameters)
         {
@@ -30,9 +40,17 @@ namespace Movies.Presentation.Controllers
             return Ok(movies);
         }
 
-        // GET: api/v2/Movies
+        /// <summary>
+        /// Gets a paged list of movies with their genres (v2).
+        /// </summary>
+        /// <param name="parameters">Paging and filter options.</param>
+        /// <remarks>
+        /// Breaking change from v1: `duration` is renamed to `durationInMinutes`, and `genres` is included.
+        /// </remarks>
+        /// <response code="200">Returns the movies and paging metadata.</response>
         [HttpGet]
         [MapToApiVersion("2.0")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<PagedResult<MovieV2Dto>>> GetMoviesV2(
             [FromQuery] MovieQueryParameters parameters)
         {
@@ -41,9 +59,16 @@ namespace Movies.Presentation.Controllers
             return Ok(movies);
         }
 
-        // GET: api/v1/Movies/5
+        /// <summary>
+        /// Gets a movie by id.
+        /// </summary>
+        /// <param name="id">The id of the movie.</param>
+        /// <response code="200">Returns the movie.</response>
+        /// <response code="404">The movie was not found.</response>
         [HttpGet("{id}")]
         [MapToApiVersion("1.0")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<MovieDto>> GetMovie(int id)
         {
             var movie = await _serviceManager.MovieService.GetMovieAsync(id);
@@ -51,9 +76,19 @@ namespace Movies.Presentation.Controllers
             return Ok(movie);
         }
 
-        // GET: api/v2/Movies/5
+        /// <summary>
+        /// Gets a movie by id, including its genres (v2).
+        /// </summary>
+        /// <param name="id">The id of the movie.</param>
+        /// <remarks>
+        /// Breaking change from v1: `duration` is renamed to `durationInMinutes`, and `genres` is included.
+        /// </remarks>
+        /// <response code="200">Returns the movie.</response>
+        /// <response code="404">The movie was not found.</response>
         [HttpGet("{id}")]
         [MapToApiVersion("2.0")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<MovieV2Dto>> GetMovieV2(int id)
         {
             var movie = await _serviceManager.MovieService.GetMovieV2Async(id);
@@ -61,8 +96,15 @@ namespace Movies.Presentation.Controllers
             return Ok(movie);
         }
 
-        // GET: api/v1/Movies/5/details
+        /// <summary>
+        /// Gets a movie with its details, reviews, actors and genres.
+        /// </summary>
+        /// <param name="id">The id of the movie.</param>
+        /// <response code="200">Returns the movie with all related data.</response>
+        /// <response code="404">The movie was not found.</response>
         [HttpGet("{id}/details")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<MovieDetailDto>> GetMovieDetails(int id)
         {
             var movieDetails = await _serviceManager.MovieService.GetMovieDetailsAsync(id);
@@ -70,8 +112,20 @@ namespace Movies.Presentation.Controllers
             return Ok(movieDetails);
         }
 
-        // PUT: api/v1/Movies/5
+        /// <summary>
+        /// Replaces the title, year and duration of a movie.
+        /// </summary>
+        /// <param name="id">The id of the movie.</param>
+        /// <param name="updateDto">The new values.</param>
+        /// <response code="204">The movie was updated.</response>
+        /// <response code="400">The request is invalid.</response>
+        /// <response code="404">The movie was not found.</response>
+        /// <response code="409">Another movie already has this title.</response>
         [HttpPut("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateDto)
         {
             await _serviceManager.MovieService.UpdateMovieAsync(id, updateDto);
@@ -79,9 +133,35 @@ namespace Movies.Presentation.Controllers
             return NoContent();
         }
 
-        // PATCH: api/v1/Movies/5
+        /// <summary>
+        /// Partially updates a movie and its details.
+        /// </summary>
+        /// <param name="id">The id of the movie.</param>
+        /// <param name="patchDocument">The JSON Patch operations to apply.</param>
+        /// <remarks>
+        /// Uses JSON Patch (RFC 6902). Both the movie and its details can be updated in the same request.
+        ///
+        /// Example request body:
+        ///
+        /// ```json
+        /// [
+        ///   { "op": "replace", "path": "/title", "value": "Inception (Director's Cut)" },
+        ///   { "op": "replace", "path": "/details/budget", "value": 170000000 }
+        /// ]
+        /// ```
+        ///
+        /// If the movie has no details yet, use `"op": "add"` with `"path": "/details"` and a complete details object.
+        /// </remarks>
+        /// <response code="204">The movie was updated.</response>
+        /// <response code="400">The patch document or the result is invalid, or a business rule was broken.</response>
+        /// <response code="404">The movie was not found.</response>
+        /// <response code="409">Another movie already has this title.</response>
         [HttpPatch("{id}")]
         [Consumes("application/json-patch+json")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> PatchMovie(
             int id,
             [FromBody] JsonPatchDocument<MoviePatchDto> patchDocument)
@@ -106,8 +186,20 @@ namespace Movies.Presentation.Controllers
             return NoContent();
         }
 
-        // POST: api/v1/Movies
+        /// <summary>
+        /// Creates a new movie.
+        /// </summary>
+        /// <param name="createDto">The movie to create, with genre ids and optional details.</param>
+        /// <remarks>
+        /// A documentary cannot have a budget over 1 000 000.
+        /// </remarks>
+        /// <response code="201">The movie was created.</response>
+        /// <response code="400">The request is invalid, a genre does not exist or a business rule was broken.</response>
+        /// <response code="409">A movie with this title already exists.</response>
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto createDto)
         {
             var movie = await _serviceManager.MovieService.CreateMovieAsync(createDto);
@@ -116,8 +208,15 @@ namespace Movies.Presentation.Controllers
             return CreatedAtAction(nameof(GetMovie), new { id = movie.Id, version = RouteData.Values["version"] }, movie);
         }
 
-        // DELETE: api/v1/Movies/5
+        /// <summary>
+        /// Deletes a movie.
+        /// </summary>
+        /// <param name="id">The id of the movie.</param>
+        /// <response code="204">The movie was deleted.</response>
+        /// <response code="404">The movie was not found.</response>
         [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> DeleteMovie(int id)
         {
             await _serviceManager.MovieService.DeleteMovieAsync(id);

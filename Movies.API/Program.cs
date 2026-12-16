@@ -43,8 +43,20 @@ namespace Movies.API
             });
 
             // One OpenAPI document per version (group names v1/v2 from the ApiExplorer)
-            builder.Services.AddOpenApi("v1");
-            builder.Services.AddOpenApi("v2");
+            builder.Services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, context, ct) =>
+            {
+                document.Info.Title = "Movies API";
+                document.Info.Version = "v1";
+                document.Info.Description = "API for movies, actors, reviews and genres.";
+                return Task.CompletedTask;
+            }));
+            builder.Services.AddOpenApi("v2", options => options.AddDocumentTransformer((document, context, ct) =>
+            {
+                document.Info.Title = "Movies API";
+                document.Info.Version = "v2";
+                document.Info.Description = "v2 renames duration to durationInMinutes and includes genres for movies.";
+                return Task.CompletedTask;
+            }));
 
             var app = builder.Build();
             app.UseExceptionHandler();

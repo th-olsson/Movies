@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
 using Movies.Core.DTOs;
@@ -6,10 +7,14 @@ using Movies.Core.Paging;
 
 namespace Movies.Presentation.Controllers
 {
+    /// <summary>
+    /// Manage actors and their roles in movies.
+    /// </summary>
     [ApiController]
     [Route("api/v{version:apiVersion}/[controller]")]
     [ApiVersion("1.0")]
     [ApiVersion("2.0")]
+    [Produces("application/json")]
     public class ActorsController : ControllerBase
     {
         private readonly IServiceManager _serviceManager;
@@ -18,8 +23,13 @@ namespace Movies.Presentation.Controllers
             _serviceManager = serviceManager;
         }
 
-        // GET: api/v1/Actors?page=1&pageSize=10
+        /// <summary>
+        /// Gets a paged list of actors.
+        /// </summary>
+        /// <param name="parameters">Paging options.</param>
+        /// <response code="200">Returns the actors and paging metadata.</response>
         [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<PagedResult<ActorDto>>> GetActors(
             [FromQuery] PagingParameters parameters)
         {
@@ -28,8 +38,15 @@ namespace Movies.Presentation.Controllers
             return Ok(actors);
         }
 
-        // GET: api/v1/Actors/5
+        /// <summary>
+        /// Gets an actor by id.
+        /// </summary>
+        /// <param name="id">The id of the actor.</param>
+        /// <response code="200">Returns the actor.</response>
+        /// <response code="404">The actor was not found.</response>
         [HttpGet("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ActorDto>> GetActor(int id)
         {
             var actor = await _serviceManager.ActorService.GetActorAsync(id);
@@ -37,8 +54,18 @@ namespace Movies.Presentation.Controllers
             return Ok(actor);
         }
 
-        // PUT: api/v1/Actors/5
+        /// <summary>
+        /// Updates an actor.
+        /// </summary>
+        /// <param name="id">The id of the actor.</param>
+        /// <param name="updateDto">The new values.</param>
+        /// <response code="204">The actor was updated.</response>
+        /// <response code="400">The request is invalid.</response>
+        /// <response code="404">The actor was not found.</response>
         [HttpPut("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto updateDto)
         {
             await _serviceManager.ActorService.UpdateActorAsync(id, updateDto);
@@ -46,8 +73,15 @@ namespace Movies.Presentation.Controllers
             return NoContent();
         }
 
-        // POST: api/v1/Actors
+        /// <summary>
+        /// Creates a new actor.
+        /// </summary>
+        /// <param name="createDto">The actor to create.</param>
+        /// <response code="201">The actor was created.</response>
+        /// <response code="400">The request is invalid.</response>
         [HttpPost]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto createDto)
         {
             var actor = await _serviceManager.ActorService.CreateActorAsync(createDto);
@@ -56,8 +90,21 @@ namespace Movies.Presentation.Controllers
             return CreatedAtAction(nameof(GetActor), new { id = actor.Id, version = RouteData.Values["version"] }, actor);
         }
 
-        // POST: api/v1/Movies/5/Actors/3
+        /// <summary>
+        /// Adds an actor to a movie.
+        /// </summary>
+        /// <param name="movieId">The id of the movie.</param>
+        /// <param name="actorId">The id of the actor.</param>
+        /// <remarks>
+        /// A documentary can have at most 10 actors.
+        /// </remarks>
+        /// <response code="204">The actor was added to the movie.</response>
+        /// <response code="404">The movie or the actor was not found.</response>
+        /// <response code="409">The actor is already in the movie, or the documentary already has the maximum number of actors.</response>
         [HttpPost("/api/v{version:apiVersion}/Movies/{movieId}/Actors/{actorId}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> AddActorToMovie(int movieId, int actorId)
         {
             await _serviceManager.ActorService.AddActorToMovieAsync(movieId, actorId);
@@ -65,8 +112,15 @@ namespace Movies.Presentation.Controllers
             return NoContent();
         }
 
-        // DELETE: api/v1/Actors/5
+        /// <summary>
+        /// Deletes an actor.
+        /// </summary>
+        /// <param name="id">The id of the actor.</param>
+        /// <response code="204">The actor was deleted.</response>
+        /// <response code="404">The actor was not found.</response>
         [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> DeleteActor(int id)
         {
             await _serviceManager.ActorService.DeleteActorAsync(id);
