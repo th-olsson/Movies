@@ -18,9 +18,14 @@ namespace Movies.Data.Repositories
         private IQueryable<Movie> Query(bool trackChanges) =>
             trackChanges ? _context.Movie : _context.Movie.AsNoTracking();
 
-        public async Task<PagedResult<Movie>> GetAllAsync(MovieQueryParameters parameters, bool trackChanges = false)
+        public async Task<PagedResult<Movie>> GetAllAsync(
+            MovieQueryParameters parameters, bool trackChanges = false, bool includeGenres = false)
         {
             var query = Query(trackChanges);
+
+            // Only v2 needs the genres, so v1 avoids the extra join
+            if (includeGenres)
+                query = query.Include(m => m.Genres);
 
             if (!string.IsNullOrWhiteSpace(parameters.Genre))
                 query = query.Where(m => m.Genres.Any(g => g.Name == parameters.Genre));
@@ -38,6 +43,11 @@ namespace Movies.Data.Repositories
 
         public async Task<Movie?> GetAsync(int id, bool trackChanges = false) =>
             await Query(trackChanges).FirstOrDefaultAsync(m => m.Id == id);
+
+        public async Task<Movie?> GetWithGenresAsync(int id, bool trackChanges = false) =>
+            await Query(trackChanges)
+                .Include(m => m.Genres)
+                .FirstOrDefaultAsync(m => m.Id == id);
 
         public async Task<Movie?> GetWithActorsAndGenresAsync(int id, bool trackChanges = false) =>
             await Query(trackChanges)

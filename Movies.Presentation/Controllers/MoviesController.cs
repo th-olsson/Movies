@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
 using Movies.Core.DTOs;
@@ -6,8 +7,10 @@ using Movies.Core.Paging;
 
 namespace Movies.Presentation.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/v{version:apiVersion}/[controller]")]
+    [ApiVersion("1.0")]
+    [ApiVersion("2.0")]
     public class MoviesController : ControllerBase
     {
         private readonly IServiceManager _serviceManager;
@@ -16,8 +19,9 @@ namespace Movies.Presentation.Controllers
             _serviceManager = serviceManager;
         }
 
-        // GET: api/Movies
+        // GET: api/v1/Movies
         [HttpGet]
+        [MapToApiVersion("1.0")]
         public async Task<ActionResult<PagedResult<MovieDto>>> GetMovies(
             [FromQuery] MovieQueryParameters parameters)
         {
@@ -26,8 +30,20 @@ namespace Movies.Presentation.Controllers
             return Ok(movies);
         }
 
-        // GET: api/Movies/5
+        // GET: api/v2/Movies
+        [HttpGet]
+        [MapToApiVersion("2.0")]
+        public async Task<ActionResult<PagedResult<MovieV2Dto>>> GetMoviesV2(
+            [FromQuery] MovieQueryParameters parameters)
+        {
+            var movies = await _serviceManager.MovieService.GetMoviesV2Async(parameters);
+
+            return Ok(movies);
+        }
+
+        // GET: api/v1/Movies/5
         [HttpGet("{id}")]
+        [MapToApiVersion("1.0")]
         public async Task<ActionResult<MovieDto>> GetMovie(int id)
         {
             var movie = await _serviceManager.MovieService.GetMovieAsync(id);
@@ -35,7 +51,17 @@ namespace Movies.Presentation.Controllers
             return Ok(movie);
         }
 
-        // GET: api/Movies/5/details
+        // GET: api/v2/Movies/5
+        [HttpGet("{id}")]
+        [MapToApiVersion("2.0")]
+        public async Task<ActionResult<MovieV2Dto>> GetMovieV2(int id)
+        {
+            var movie = await _serviceManager.MovieService.GetMovieV2Async(id);
+
+            return Ok(movie);
+        }
+
+        // GET: api/v1/Movies/5/details
         [HttpGet("{id}/details")]
         public async Task<ActionResult<MovieDetailDto>> GetMovieDetails(int id)
         {
@@ -44,7 +70,7 @@ namespace Movies.Presentation.Controllers
             return Ok(movieDetails);
         }
 
-        // PUT: api/Movies/5
+        // PUT: api/v1/Movies/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateDto)
         {
@@ -53,7 +79,7 @@ namespace Movies.Presentation.Controllers
             return NoContent();
         }
 
-        // PATCH: api/Movies/5
+        // PATCH: api/v1/Movies/5
         [HttpPatch("{id}")]
         [Consumes("application/json-patch+json")]
         public async Task<IActionResult> PatchMovie(
@@ -80,16 +106,17 @@ namespace Movies.Presentation.Controllers
             return NoContent();
         }
 
-        // POST: api/Movies
+        // POST: api/v1/Movies
         [HttpPost]
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto createDto)
         {
             var movie = await _serviceManager.MovieService.CreateMovieAsync(createDto);
 
-            return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movie);
+            // Pass the version explicitly so the Location header points to the same API version
+            return CreatedAtAction(nameof(GetMovie), new { id = movie.Id, version = RouteData.Values["version"] }, movie);
         }
 
-        // DELETE: api/Movies/5
+        // DELETE: api/v1/Movies/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMovie(int id)
         {

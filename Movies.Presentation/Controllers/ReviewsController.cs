@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
 using Movies.Core.DTOs;
@@ -5,8 +6,10 @@ using Movies.Core.Paging;
 
 namespace Movies.Presentation.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/v{version:apiVersion}/[controller]")]
+    [ApiVersion("1.0")]
+    [ApiVersion("2.0")]
     public class ReviewsController : ControllerBase
     {
         private readonly IServiceManager _serviceManager;
@@ -15,8 +18,8 @@ namespace Movies.Presentation.Controllers
             _serviceManager = serviceManager;
         }
 
-        // GET: api/Movies/5/Reviews?page=1&pageSize=10
-        [HttpGet("/api/Movies/{movieId}/Reviews")]
+        // GET: api/v1/Movies/5/Reviews?page=1&pageSize=10
+        [HttpGet("/api/v{version:apiVersion}/Movies/{movieId}/Reviews")]
         public async Task<ActionResult<PagedResult<ReviewDto>>> GetReviews(
             int movieId, [FromQuery] PagingParameters parameters)
         {
@@ -25,7 +28,7 @@ namespace Movies.Presentation.Controllers
             return Ok(reviews);
         }
 
-        // GET: api/Reviews/5
+        // GET: api/v1/Reviews/5
         [HttpGet("{id}")]
         public async Task<ActionResult<ReviewDto>> GetReview(int id)
         {
@@ -34,16 +37,17 @@ namespace Movies.Presentation.Controllers
             return Ok(review);
         }
 
-        // POST: api/Movies/5/Reviews
-        [HttpPost("/api/Movies/{movieId}/Reviews")]
+        // POST: api/v1/Movies/5/Reviews
+        [HttpPost("/api/v{version:apiVersion}/Movies/{movieId}/Reviews")]
         public async Task<ActionResult<ReviewDto>> PostReview(ReviewCreateDto createDto, int movieId)
         {
             var review = await _serviceManager.ReviewService.CreateReviewAsync(movieId, createDto);
 
-            return CreatedAtAction(nameof(GetReview), new { id = review.Id }, review);
+            // Pass the version explicitly so the Location header points to the same API version
+            return CreatedAtAction(nameof(GetReview), new { id = review.Id, version = RouteData.Values["version"] }, review);
         }
 
-        // DELETE: api/Reviews/5
+        // DELETE: api/v1/Reviews/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReview(int id)
         {

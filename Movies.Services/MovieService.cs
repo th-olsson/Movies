@@ -32,6 +32,21 @@ namespace Movies.Services
             return ToDto(movie);
         }
 
+        public async Task<PagedResult<MovieV2Dto>> GetMoviesV2Async(MovieQueryParameters parameters)
+        {
+            var movies = await _unitOfWork.Movies.GetAllAsync(parameters, includeGenres: true);
+
+            return movies.Map(m => ToV2Dto(m));
+        }
+
+        public async Task<MovieV2Dto> GetMovieV2Async(int id)
+        {
+            var movie = await _unitOfWork.Movies.GetWithGenresAsync(id)
+                ?? throw new NotFoundException(nameof(Movie), id);
+
+            return ToV2Dto(movie);
+        }
+
         public async Task<MovieDetailDto> GetMovieDetailsAsync(int id)
         {
             var movie = await _unitOfWork.Movies.GetWithDetailsAsync(id)
@@ -203,6 +218,15 @@ namespace Movies.Services
             Title = movie.Title,
             Year = movie.Year,
             Duration = movie.Duration
+        };
+
+        private static MovieV2Dto ToV2Dto(Movie movie) => new()
+        {
+            Id = movie.Id,
+            Title = movie.Title,
+            Year = movie.Year,
+            DurationInMinutes = movie.Duration,
+            Genres = [.. movie.Genres.Select(g => g.Name)]
         };
     }
 }

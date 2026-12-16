@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Microsoft.EntityFrameworkCore;
 using Movies.API.Extensions;
 using Movies.API.Middleware;
@@ -28,7 +29,22 @@ namespace Movies.API
             builder.Services.AddControllers()
                 .AddApplicationPart(typeof(Movies.Presentation.AssemblyReference).Assembly);
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-            builder.Services.AddOpenApi();
+            builder.Services.AddApiVersioning(options =>
+            {
+                options.DefaultApiVersion = new ApiVersion(1, 0);
+                options.AssumeDefaultVersionWhenUnspecified = true;
+                options.ReportApiVersions = true;
+            })
+            .AddMvc()
+            .AddApiExplorer(options =>
+            {
+                options.GroupNameFormat = "'v'VVV";
+                options.SubstituteApiVersionInUrl = true;
+            });
+
+            // One OpenAPI document per version (group names v1/v2 from the ApiExplorer)
+            builder.Services.AddOpenApi("v1");
+            builder.Services.AddOpenApi("v2");
 
             var app = builder.Build();
             app.UseExceptionHandler();
@@ -37,7 +53,11 @@ namespace Movies.API
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
-                app.MapScalarApiReference();
+                app.MapScalarApiReference(options =>
+                {
+                    options.AddDocument("v1", "Movies API v1");
+                    options.AddDocument("v2", "Movies API v2");
+                });
                 await app.SeedDataAsync();
             }
 
