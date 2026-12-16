@@ -14,10 +14,12 @@ namespace Movies.Services
         private const int OldMovieAgeInYears = 20;
 
         private readonly IUnitOfWork _unitOfWork;
+        private readonly TimeProvider _timeProvider;
 
-        public ReviewService(IUnitOfWork unitOfWork)
+        public ReviewService(IUnitOfWork unitOfWork, TimeProvider timeProvider)
         {
             _unitOfWork = unitOfWork;
+            _timeProvider = timeProvider;
         }
 
         public async Task<PagedResult<ReviewDto>> GetReviewsAsync(int movieId, PagingParameters parameters)
@@ -42,7 +44,8 @@ namespace Movies.Services
             var movie = await _unitOfWork.Movies.GetAsync(movieId)
                 ?? throw new NotFoundException(nameof(Movie), movieId);
 
-            var movieAge = DateTime.UtcNow.Year - movie.Year;
+            // TimeProvider instead of DateTime.UtcNow makes the rule testable
+            var movieAge = _timeProvider.GetUtcNow().Year - movie.Year;
             var maxReviews = movieAge > OldMovieAgeInYears ? MaxReviewsForOldMovies : MaxReviews;
 
             var reviewCount = await _unitOfWork.Reviews.CountByMovieIdAsync(movieId);

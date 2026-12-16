@@ -10,11 +10,11 @@ namespace Movies.Services
         public IReviewService ReviewService { get; }
         public IGenreService GenreService { get; }
 
-        public ServiceManager(IUnitOfWork unitOfWork)
+        public ServiceManager(IUnitOfWork unitOfWork, TimeProvider timeProvider)
         {
             MovieService = new MovieService(unitOfWork);
             ActorService = new ActorService(unitOfWork);
-            ReviewService = new ReviewService(unitOfWork);
+            ReviewService = new ReviewService(unitOfWork, timeProvider);
             GenreService = new GenreService(unitOfWork);
         }
     }

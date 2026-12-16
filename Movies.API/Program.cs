@@ -23,6 +23,7 @@ namespace Movies.API
             builder.Services.AddScoped<IServiceManager, ServiceManager>();
             builder.Services.AddProblemDetails();
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+            builder.Services.AddSingleton(TimeProvider.System);
 
             builder.Services.AddControllers()
                 .AddApplicationPart(typeof(Movies.Presentation.AssemblyReference).Assembly);
