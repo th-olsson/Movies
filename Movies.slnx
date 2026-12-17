@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
   <Project Path="Movies.API/Movies.API.csproj" />
   <Project Path="Movies.Contracts/Movies.Contracts.csproj" Id="a5d41c22-9433-4d9e-9242-b771509c6fa7" />
   <Project Path="Movies.Core/Movies.Core.csproj" Id="e695380c-84de-4f43-ab14-4e6656123548" />
