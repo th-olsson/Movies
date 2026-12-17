@@ -2,12 +2,23 @@
 
 namespace Movies.Core.DTOs
 {
+    /// <summary>
+    /// A new actor.
+    /// </summary>
     public record ActorCreateDto
     {
+        /// <summary>
+        /// The full name of the actor.
+        /// </summary>
+        /// <example>Leonardo DiCaprio</example>
         [Required]
         [MaxLength(100)]
         public string Name { get; init; } = string.Empty;
 
+        /// <summary>
+        /// The year the actor was born.
+        /// </summary>
+        /// <example>1974</example>
         [Range(1850, 2026)]
         public int BirthYear { get; init; }
     }
