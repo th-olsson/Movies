@@ -1,4 +1,4 @@
-﻿namespace Movies.Contracts
+namespace Movies.Contracts
 {
     public interface IServiceManager
     {
@@ -6,5 +6,6 @@
         IActorService ActorService { get; }
         IReviewService ReviewService { get; }
         IGenreService GenreService { get; }
+        IAuthService AuthService { get; }
     }
 }

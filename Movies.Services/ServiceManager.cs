@@ -1,5 +1,9 @@
-﻿using Movies.Contracts;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+using Movies.Contracts;
 using Movies.Core.DomainContracts;
+using Movies.Core.Entities;
+using Movies.Core.Settings;
 
 namespace Movies.Services
 {
@@ -9,13 +13,21 @@ namespace Movies.Services
         public IActorService ActorService { get; }
         public IReviewService ReviewService { get; }
         public IGenreService GenreService { get; }
+        public IAuthService AuthService { get; }
 
-        public ServiceManager(IUnitOfWork unitOfWork, TimeProvider timeProvider)
+        public ServiceManager(
+            IUnitOfWork unitOfWork,
+            TimeProvider timeProvider,
+            JwtSettings jwtSettings,
+            UserManager<ApplicationUser> userManager,
+            ILoggerFactory loggerFactory)
         {
             MovieService = new MovieService(unitOfWork);
             ActorService = new ActorService(unitOfWork);
             ReviewService = new ReviewService(unitOfWork, timeProvider);
             GenreService = new GenreService(unitOfWork);
+            AuthService = new AuthService(
+                userManager, jwtSettings, timeProvider, loggerFactory.CreateLogger<AuthService>());
         }
     }
 }

@@ -1,7 +1,9 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
+using Movies.Core.Constants;
 using Movies.Core.DTOs;
 using Movies.Core.Paging;
 
@@ -62,10 +64,15 @@ namespace Movies.Presentation.Controllers
         /// <response code="204">The actor was updated.</response>
         /// <response code="400">The request is invalid.</response>
         /// <response code="404">The actor was not found.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpPut("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> PutActor(int id, ActorUpdateDto updateDto)
         {
             await _serviceManager.ActorService.UpdateActorAsync(id, updateDto);
@@ -79,9 +86,14 @@ namespace Movies.Presentation.Controllers
         /// <param name="createDto">The actor to create.</param>
         /// <response code="201">The actor was created.</response>
         /// <response code="400">The request is invalid.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpPost]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<ActorDto>> PostActor(ActorCreateDto createDto)
         {
             var actor = await _serviceManager.ActorService.CreateActorAsync(createDto);
@@ -101,10 +113,15 @@ namespace Movies.Presentation.Controllers
         /// <response code="204">The actor was added to the movie.</response>
         /// <response code="404">The movie or the actor was not found.</response>
         /// <response code="409">The actor is already in the movie, or the documentary already has the maximum number of actors.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpPost("/api/v{version:apiVersion}/Movies/{movieId}/Actors/{actorId}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AddActorToMovie(int movieId, int actorId)
         {
             await _serviceManager.ActorService.AddActorToMovieAsync(movieId, actorId);
@@ -118,9 +135,14 @@ namespace Movies.Presentation.Controllers
         /// <param name="id">The id of the actor.</param>
         /// <response code="204">The actor was deleted.</response>
         /// <response code="404">The actor was not found.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpDelete("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteActor(int id)
         {
             await _serviceManager.ActorService.DeleteActorAsync(id);
