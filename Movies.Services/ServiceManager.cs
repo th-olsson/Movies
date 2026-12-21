@@ -1,5 +1,6 @@
-﻿using Movies.Contracts;
+using Movies.Contracts;
 using Movies.Core.DomainContracts;
+using Movies.Core.Settings;
 
 namespace Movies.Services
 {
@@ -9,13 +10,15 @@ namespace Movies.Services
         public IActorService ActorService { get; }
         public IReviewService ReviewService { get; }
         public IGenreService GenreService { get; }
+        public IAuthService AuthService { get; }
 
-        public ServiceManager(IUnitOfWork unitOfWork, TimeProvider timeProvider)
+        public ServiceManager(IUnitOfWork unitOfWork, TimeProvider timeProvider, JwtSettings jwtSettings)
         {
             MovieService = new MovieService(unitOfWork);
             ActorService = new ActorService(unitOfWork);
             ReviewService = new ReviewService(unitOfWork, timeProvider);
             GenreService = new GenreService(unitOfWork);
+            AuthService = new AuthService(jwtSettings, timeProvider);
         }
     }
 }
