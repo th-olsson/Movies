@@ -4,6 +4,7 @@ namespace Movies.Contracts
 {
     public interface IAuthService
     {
-        TokenDto Login(LoginDto loginDto);
+        Task RegisterAsync(RegisterDto registerDto);
+        Task<TokenDto> LoginAsync(LoginDto loginDto);
     }
 }

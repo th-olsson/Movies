@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Identity;
 using Movies.Contracts;
 using Movies.Core.DomainContracts;
+using Movies.Core.Entities;
 using Movies.Core.Settings;
 
 namespace Movies.Services
@@ -12,13 +14,17 @@ namespace Movies.Services
         public IGenreService GenreService { get; }
         public IAuthService AuthService { get; }
 
-        public ServiceManager(IUnitOfWork unitOfWork, TimeProvider timeProvider, JwtSettings jwtSettings)
+        public ServiceManager(
+            IUnitOfWork unitOfWork,
+            TimeProvider timeProvider,
+            JwtSettings jwtSettings,
+            UserManager<ApplicationUser> userManager)
         {
             MovieService = new MovieService(unitOfWork);
             ActorService = new ActorService(unitOfWork);
             ReviewService = new ReviewService(unitOfWork, timeProvider);
             GenreService = new GenreService(unitOfWork);
-            AuthService = new AuthService(jwtSettings, timeProvider);
+            AuthService = new AuthService(userManager, jwtSettings, timeProvider);
         }
     }
 }

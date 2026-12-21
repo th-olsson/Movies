@@ -8,11 +8,12 @@ namespace Movies.Core.DTOs
     public record LoginDto
     {
         /// <summary>
-        /// The username.
+        /// The email address of the user.
         /// </summary>
-        /// <example>admin</example>
+        /// <example>admin@movies.local</example>
         [Required]
-        public string UserName { get; init; } = string.Empty;
+        [EmailAddress]
+        public string Email { get; init; } = string.Empty;
 
         /// <summary>
         /// The password.
