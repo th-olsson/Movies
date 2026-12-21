@@ -133,6 +133,29 @@ Errors are returned as ProblemDetails (RFC 9457) by a global exception handler:
 | 409 | A conflict, e.g. a duplicate title or too many reviews |
 | 500 | An unexpected error (no internal details are exposed outside Development) |
 
+## Authentication and authorization
+
+Users are managed with ASP.NET Core Identity and authenticate with JWT.
+
+1. Register with `POST /api/Auth/register` (new users get the User role), or use the seeded admin.
+2. Log in with `POST /api/Auth/login` to get a token (valid for 15 minutes).
+3. Send it as `Authorization: Bearer <token>`. In Scalar, paste it under Authentication.
+
+| Endpoints | Access |
+|---|---|
+| All GET endpoints | Public |
+| Create a review | Logged-in users |
+| Create, update and delete movies and actors, delete reviews | Admin |
+
+The JWT secret and the admin credentials are stored in User Secrets:
+
+```json
+{
+  "JwtSettings": { "Secret": "<at least 32 characters>" },
+  "AdminUser": { "Email": "admin@movies.local", "Password": "<password>" }
+}
+```
+
 ## Tests
 
 Unit tests for the service layer mock the Unit of Work, so they run without a database. Time-dependent rules use `TimeProvider`, which makes the tests independent of the current date.
