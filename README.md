@@ -184,3 +184,6 @@ dotnet test
 |---|---|
 | `monolith` | The original monolithic API |
 | `clean-architecture` | Refactored into layers, before versioning and documentation |
+| `jwt-basic` | JWT authentication with a hardcoded demo user |
+| `identity` | ASP.NET Core Identity with registration, roles and JWT |
+| `logging` | Structured logging with ILogger and environment-specific log levels |
