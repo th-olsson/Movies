@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Movies.Core.Entities;
 
 namespace Movies.Data
 {
-    public class MovieApiContext(DbContextOptions<MovieApiContext> options) : DbContext(options)
+    public class MovieApiContext(DbContextOptions<MovieApiContext> options)
+        : IdentityDbContext<ApplicationUser, ApplicationRole, string>(options)
     {
         public DbSet<Movie> Movie { get; set; } = default!;
         public DbSet<Actor> Actor { get; set; } = default!;
@@ -12,6 +14,7 @@ namespace Movies.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Identity configures its tables (keys, indexes) here, so this must run first
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<Movie>()
@@ -35,4 +38,3 @@ namespace Movies.Data
         }
     }
 }
-

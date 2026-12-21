@@ -7,6 +7,7 @@ using Movies.API.Middleware;
 using Movies.API.OpenApi;
 using Movies.Contracts;
 using Movies.Core.DomainContracts;
+using Movies.Core.Entities;
 using Movies.Core.Settings;
 using Movies.Data;
 using Movies.Data.Repositories;
@@ -25,6 +26,13 @@ namespace Movies.API
 
             // Add services to the container.
             builder.Services.AddDbContext<MovieApiContext>(options => options.UseSqlServer(connectionString));
+            builder.Services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+            })
+                .AddRoles<ApplicationRole>()
+                .AddEntityFrameworkStores<MovieApiContext>();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IServiceManager, ServiceManager>();
             builder.Services.AddProblemDetails();
