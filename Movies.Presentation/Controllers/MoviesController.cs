@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Movies.Contracts;
 using Movies.Core.Constants;
 using Movies.Core.DTOs;
@@ -21,9 +22,12 @@ namespace Movies.Presentation.Controllers
     public class MoviesController : ControllerBase
     {
         private readonly IServiceManager _serviceManager;
-        public MoviesController(IServiceManager serviceManager)
+        private readonly ILogger<MoviesController> _logger;
+
+        public MoviesController(IServiceManager serviceManager, ILogger<MoviesController> logger)
         {
             _serviceManager = serviceManager;
+            _logger = logger;
         }
 
         /// <summary>
@@ -37,7 +41,13 @@ namespace Movies.Presentation.Controllers
         public async Task<ActionResult<PagedResult<MovieDto>>> GetMovies(
             [FromQuery] MovieQueryParameters parameters)
         {
+            _logger.LogDebug(
+                "Getting movies: page {Page}, page size {PageSize}, genre {Genre}, year {Year}, actor {Actor}",
+                parameters.Page, parameters.PageSize, parameters.Genre, parameters.Year, parameters.Actor);
+
             var movies = await _serviceManager.MovieService.GetMoviesAsync(parameters);
+
+            _logger.LogDebug("Returning {Count} of {TotalItems} movies", movies.Data.Count(), movies.Meta.TotalItems);
 
             return Ok(movies);
         }
@@ -56,7 +66,13 @@ namespace Movies.Presentation.Controllers
         public async Task<ActionResult<PagedResult<MovieV2Dto>>> GetMoviesV2(
             [FromQuery] MovieQueryParameters parameters)
         {
+            _logger.LogDebug(
+                "Getting movies (v2): page {Page}, page size {PageSize}, genre {Genre}, year {Year}, actor {Actor}",
+                parameters.Page, parameters.PageSize, parameters.Genre, parameters.Year, parameters.Actor);
+
             var movies = await _serviceManager.MovieService.GetMoviesV2Async(parameters);
+
+            _logger.LogDebug("Returning {Count} of {TotalItems} movies (v2)", movies.Data.Count(), movies.Meta.TotalItems);
 
             return Ok(movies);
         }
@@ -73,6 +89,8 @@ namespace Movies.Presentation.Controllers
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<MovieDto>> GetMovie(int id)
         {
+            _logger.LogDebug("Getting movie {MovieId}", id);
+
             var movie = await _serviceManager.MovieService.GetMovieAsync(id);
 
             return Ok(movie);
@@ -93,6 +111,8 @@ namespace Movies.Presentation.Controllers
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<MovieV2Dto>> GetMovieV2(int id)
         {
+            _logger.LogDebug("Getting movie {MovieId} (v2)", id);
+
             var movie = await _serviceManager.MovieService.GetMovieV2Async(id);
 
             return Ok(movie);
@@ -109,6 +129,8 @@ namespace Movies.Presentation.Controllers
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<MovieDetailDto>> GetMovieDetails(int id)
         {
+            _logger.LogDebug("Getting details for movie {MovieId}", id);
+
             var movieDetails = await _serviceManager.MovieService.GetMovieDetailsAsync(id);
 
             return Ok(movieDetails);
@@ -135,6 +157,8 @@ namespace Movies.Presentation.Controllers
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateDto)
         {
+            _logger.LogDebug("Updating movie {MovieId}", id);
+
             await _serviceManager.MovieService.UpdateMovieAsync(id, updateDto);
 
             return NoContent();
@@ -181,6 +205,9 @@ namespace Movies.Presentation.Controllers
             if (patchDocument is null)
                 return BadRequest();
 
+            _logger.LogDebug("Patching movie {MovieId} with {OperationCount} operation(s)",
+                id, patchDocument.Operations.Count);
+
             var patchDto = await _serviceManager.MovieService.GetMovieForPatchAsync(id);
 
             // Invalid operations (e.g. a path that does not exist) end up in ModelState
@@ -191,7 +218,12 @@ namespace Movies.Presentation.Controllers
             TryValidateModel(patchDto);
 
             if (!ModelState.IsValid)
+            {
+                _logger.LogDebug("Patch for movie {MovieId} is invalid with {ErrorCount} error(s)",
+                    id, ModelState.ErrorCount);
+
                 return ValidationProblem(ModelState);
+            }
 
             await _serviceManager.MovieService.PatchMovieAsync(id, patchDto);
 
@@ -219,7 +251,11 @@ namespace Movies.Presentation.Controllers
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto createDto)
         {
+            _logger.LogDebug("Creating movie {Title}", createDto.Title);
+
             var movie = await _serviceManager.MovieService.CreateMovieAsync(createDto);
+
+            _logger.LogDebug("Created movie {MovieId}", movie.Id);
 
             // Pass the version explicitly so the Location header points to the same API version
             return CreatedAtAction(nameof(GetMovie), new { id = movie.Id, version = RouteData.Values["version"] }, movie);
@@ -241,6 +277,8 @@ namespace Movies.Presentation.Controllers
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteMovie(int id)
         {
+            _logger.LogDebug("Deleting movie {MovieId}", id);
+
             await _serviceManager.MovieService.DeleteMovieAsync(id);
 
             return NoContent();

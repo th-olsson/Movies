@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Movies.Contracts;
 using Movies.Core.Constants;
@@ -19,15 +20,18 @@ namespace Movies.Services
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly JwtSettings _settings;
         private readonly TimeProvider _timeProvider;
+        private readonly ILogger<AuthService> _logger;
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
             JwtSettings settings,
-            TimeProvider timeProvider)
+            TimeProvider timeProvider,
+            ILogger<AuthService> logger)
         {
             _userManager = userManager;
             _settings = settings;
             _timeProvider = timeProvider;
+            _logger = logger;
         }
 
         public async Task RegisterAsync(RegisterDto registerDto)
@@ -42,7 +46,12 @@ namespace Movies.Services
             // Identity validates the password rules and hashes the password
             var createResult = await _userManager.CreateAsync(user, registerDto.Password);
             if (!createResult.Succeeded)
+            {
+                _logger.LogInformation("Registration failed: {Errors}",
+                    string.Join(", ", createResult.Errors.Select(e => e.Code)));
+
                 throw ToException(createResult);
+            }
 
             // New users always get the User role, never Admin
             var roleResult = await _userManager.AddToRoleAsync(user, Roles.User);
@@ -50,8 +59,14 @@ namespace Movies.Services
             {
                 // Don't leave a user without a role behind
                 await _userManager.DeleteAsync(user);
+
+                _logger.LogError("Could not add user {UserId} to role {Role}: {Errors}",
+                    user.Id, Roles.User, string.Join(", ", roleResult.Errors.Select(e => e.Code)));
+
                 throw ToException(roleResult);
             }
+
+            _logger.LogInformation("User {UserId} registered", user.Id);
         }
 
         public async Task<TokenDto> LoginAsync(LoginDto loginDto)
@@ -60,9 +75,16 @@ namespace Movies.Services
 
             // Same message for unknown email and wrong password, so the API doesn't reveal which emails exist
             if (user is null || !await _userManager.CheckPasswordAsync(user, loginDto.Password))
+            {
+                // Never log the password. The user id (when known) is enough to investigate.
+                _logger.LogWarning("Failed login attempt for {UserId}", user?.Id ?? "unknown user");
+
                 throw new UnauthorizedException("Invalid email or password.");
+            }
 
             var roles = await _userManager.GetRolesAsync(user);
+
+            _logger.LogInformation("User {UserId} logged in with role(s) {Roles}", user.Id, string.Join(", ", roles));
 
             return CreateToken(user, roles);
         }

@@ -133,6 +133,20 @@ Errors are returned as ProblemDetails (RFC 9457) by a global exception handler:
 | 409 | A conflict, e.g. a duplicate title or too many reviews |
 | 500 | An unexpected error (no internal details are exposed outside Development) |
 
+## Logging
+
+The API uses the built-in `ILogger<T>` with structured message templates, e.g.
+`_logger.LogDebug("Getting movie {MovieId}", id)`.
+
+| Environment | Level for `Movies.*` | What you see |
+|---|---|---|
+| Development (`appsettings.Development.json`) | Debug | Each controller action, e.g. paging, filters and created ids |
+| Other (`appsettings.json`) | Information | Logins, registrations and errors |
+
+Security events are logged by the auth service: successful logins and registrations (Information)
+and failed login attempts (Warning). Passwords and email addresses are never logged, only user ids.
+Unexpected errors are logged by the global exception handler.
+
 ## Authentication and authorization
 
 Users are managed with ASP.NET Core Identity and authenticate with JWT.
