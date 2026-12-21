@@ -1,7 +1,9 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
+using Movies.Core.Constants;
 using Movies.Core.DTOs;
 using Movies.Core.Paging;
 
@@ -69,11 +71,14 @@ namespace Movies.Presentation.Controllers
         /// <response code="400">The request is invalid.</response>
         /// <response code="404">The movie was not found.</response>
         /// <response code="409">The movie already has the maximum number of reviews.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
         [HttpPost("/api/v{version:apiVersion}/Movies/{movieId}/Reviews")]
+        [Authorize]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<ActionResult<ReviewDto>> PostReview(ReviewCreateDto createDto, int movieId)
         {
             var review = await _serviceManager.ReviewService.CreateReviewAsync(movieId, createDto);
@@ -88,9 +93,14 @@ namespace Movies.Presentation.Controllers
         /// <param name="id">The id of the review.</param>
         /// <response code="204">The review was deleted.</response>
         /// <response code="404">The review was not found.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpDelete("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteReview(int id)
         {
             await _serviceManager.ReviewService.DeleteReviewAsync(id);

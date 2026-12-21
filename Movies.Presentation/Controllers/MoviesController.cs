@@ -1,8 +1,10 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using Movies.Contracts;
+using Movies.Core.Constants;
 using Movies.Core.DTOs;
 using Movies.Core.Paging;
 
@@ -121,11 +123,16 @@ namespace Movies.Presentation.Controllers
         /// <response code="400">The request is invalid.</response>
         /// <response code="404">The movie was not found.</response>
         /// <response code="409">Another movie already has this title.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpPut("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> PutMovie(int id, MovieUpdateDto updateDto)
         {
             await _serviceManager.MovieService.UpdateMovieAsync(id, updateDto);
@@ -156,12 +163,17 @@ namespace Movies.Presentation.Controllers
         /// <response code="400">The patch document or the result is invalid, or a business rule was broken.</response>
         /// <response code="404">The movie was not found.</response>
         /// <response code="409">Another movie already has this title.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpPatch("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         [Consumes("application/json-patch+json")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> PatchMovie(
             int id,
             [FromBody] JsonPatchDocument<MoviePatchDto> patchDocument)
@@ -196,10 +208,15 @@ namespace Movies.Presentation.Controllers
         /// <response code="201">The movie was created.</response>
         /// <response code="400">The request is invalid, a genre does not exist or a business rule was broken.</response>
         /// <response code="409">A movie with this title already exists.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpPost]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<MovieDto>> PostMovie(MovieCreateDto createDto)
         {
             var movie = await _serviceManager.MovieService.CreateMovieAsync(createDto);
@@ -214,9 +231,14 @@ namespace Movies.Presentation.Controllers
         /// <param name="id">The id of the movie.</param>
         /// <response code="204">The movie was deleted.</response>
         /// <response code="404">The movie was not found.</response>
+        /// <response code="401">The token is missing, invalid or expired.</response>
+        /// <response code="403">The user is not an admin.</response>
         [HttpDelete("{id}")]
+        [Authorize(Roles = Roles.Admin)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> DeleteMovie(int id)
         {
             await _serviceManager.MovieService.DeleteMovieAsync(id);
