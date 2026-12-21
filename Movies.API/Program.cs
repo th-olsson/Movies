@@ -109,6 +109,9 @@ namespace Movies.API
             var app = builder.Build();
             app.UseExceptionHandler();
 
+            // Roles are needed in every environment; the admin is only seeded if configured
+            await app.SeedIdentityAsync();
+
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
